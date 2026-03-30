@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CH Leader">
+<meta name="theme-color" content="#78350F">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>CampusHub Leader</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --amber:   #D97706;
+  --amber2:  #F59E0B;
+  --amber-l: #FEF3C7;
+  --amber-d: #78350F;
+  --navy:    #0a1628;
+  --blue:    #1a6cf0;
+  --blue-l:  #e8f0fe;
+  --green:   #10b981;
+  --green-l: #dcfce7;
+  --red:     #ef4444;
+  --red-l:   #fee2e2;
+  --white:   #ffffff;
+  --bg:      #fffbeb;
+  --border:  #e2e8f0;
+  --text:    #0a1628;
+  --text2:   #4a5568;
+  --text3:   #94a3b8;
+  --shadow:  0 4px 24px rgba(10,22,40,0.08);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+html, body { height:100%; width:100%; overflow:hidden; background:var(--bg); font-family:'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+#app { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); padding-top:var(--safe-top); }
+.screen { display:none; flex-direction:column; flex:1; overflow:hidden; }
+.screen.active { display:flex; }
+.scroll { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.scroll::-webkit-scrollbar { display:none; }
+
+/* TOP BAR */
+.top-bar {
+  background:var(--amber-d);
+  display:flex; align-items:center;
+  padding:0 16px; height:56px; flex-shrink:0;
+  gap:10px;
+}
+.tb-title { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; color:white; flex:1; }
+.tb-sub { font-size:11px; color:rgba(255,255,255,0.6); margin-top:1px; }
+.tb-icon-btn {
+  width:36px; height:36px; border-radius:10px;
+  background:rgba(255,255,255,0.12);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0;
+}
+.tb-icon-btn svg { width:20px; height:20px; color:white; }
+.notif-dot { position:absolute; top:7px; right:7px; width:8px; height:8px; border-radius:50%; background:var(--red); border:2px solid var(--amber-d); }
+.tb-icon-btn { position:relative; }
+
+/* BOTTOM NAV */
+.bnav {
+  background:var(--amber-d);
+  display:flex; padding:8px 8px 0;
+  padding-bottom:max(var(--safe-bot),16px);
+  flex-shrink:0;
+}
+.bn-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 4px; cursor:pointer; border-radius:10px; }
+.bn-icon { width:22px; height:22px; }
+.bn-lbl { font-size:10px; font-weight:500; color:rgba(255,255,255,0.4); }
+.bn-item.active .bn-icon { color:var(--amber2); }
+.bn-item.active .bn-lbl { color:var(--amber2); font-weight:700; }
+.bn-item:not(.active) .bn-icon { color:rgba(255,255,255,0.35); }
+
+/* CONTENT */
+.content { padding:14px; }
+
+/* CARDS */
+.card { background:var(--white); border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:var(--shadow); border:1px solid var(--border); }
+.card-title { font-family:'Sora',sans-serif; font-size:13px; font-weight:700; color:var(--navy); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+.card-action { font-size:11px; color:var(--amber); font-weight:700; cursor:pointer; }
+
+/* STATS GRID */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.stat-card { background:var(--white); border-radius:14px; padding:14px; text-align:center; box-shadow:var(--shadow); border:1px solid var(--border); }
+.stat-num { font-family:'Sora',sans-serif; font-size:28px; font-weight:800; color:var(--amber); line-height:1; }
+.stat-lbl { font-size:11px; color:var(--text3); margin-top:4px; }
+
+/* PUBLISH BANNER */
+.publish-banner {
+  background:linear-gradient(135deg,var(--amber-d),#451a03);
+  border-radius:14px; padding:14px; margin-bottom:12px;
+  color:white;
+}
+.pb-title { font-family:'Sora',sans-serif; font-size:14px; font-weight:700; margin-bottom:4px; }
+.pb-sub { font-size:12px; color:rgba(255,255,255,0.6); margin-bottom:10px; }
+.pb-btn {
+  width:100%; padding:11px; background:var(--amber2); color:white;
+  border:none; border-radius:10px; font-size:13px; font-weight:700;
+  font-family:'DM Sans',sans-serif; cursor:pointer; transition:opacity 0.15s;
+}
+.pb-btn:active { opacity:0.85; }
+
+/* CLASS ITEMS */
+.class-item { display:flex; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); gap:10px; }
+.class-item:last-child { border-bottom:none; padding-bottom:0; }
+.class-time { width:46px; flex-shrink:0; }
+.ct-t { font-family:'Sora',sans-serif; font-size:12px; font-weight:700; color:var(--navy); }
+.ct-a { font-size:10px; color:var(--text3); }
+.class-bar { width:3px; height:30px; border-radius:2px; flex-shrink:0; }
+.class-info { flex:1; }
+.class-name { font-size:13px; font-weight:600; color:var(--text); }
+.class-meta { font-size:11px; color:var(--text3); margin-top:2px; }
+.badge { font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+.b-active    { background:var(--green-l); color:#166534; }
+.b-cancelled { background:var(--red-l); color:#991b1b; }
+.b-live      { background:var(--green-l); color:#166534; }
+.b-draft     { background:var(--amber-l); color:#92400e; }
+.b-ended     { background:#f1f5f9; color:var(--text3); }
+.b-due-today { background:var(--red-l); color:#991b1b; }
+.b-due-soon  { background:var(--amber-l); color:#92400e; }
+
+/* POST ITEMS */
+.post-item { padding:13px 0; border-bottom:1px solid var(--border); }
+.post-item:last-child { border-bottom:none; }
+.post-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.post-title { font-size:13px; font-weight:700; color:var(--text); }
+.post-body { font-size:12px; color:var(--text2); line-height:1.5; margin-bottom:8px; }
+.post-footer { display:flex; align-items:center; justify-content:space-between; }
+.post-reach { font-size:11px; color:var(--text3); }
+.post-actions { display:flex; gap:6px; }
+.post-btn { padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; border:1px solid var(--border); background:var(--white); cursor:pointer; color:var(--text2); font-family:'DM Sans',sans-serif; }
+.post-btn.danger { color:var(--red); border-color:var(--red-l); }
+.post-btn:active { opacity:0.8; }
+
+/* ASSIGN ITEMS */
+.assign-item { display:flex; align-items:flex-start; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); }
+.assign-item:last-child { border-bottom:none; }
+.assign-left { flex:1; }
+.assign-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:3px; }
+.assign-meta  { font-size:11px; color:var(--text3); margin-bottom:4px; }
+.assign-due   { font-size:11px; font-weight:700; }
+.due-today  { color:var(--red); }
+.due-soon   { color:var(--amber); }
+.due-normal { color:var(--text3); }
+
+/* SECTION HEADER */
+.section-hdr { font-family:'Sora',sans-serif; font-size:11px; font-weight:700; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin:4px 0 10px; }
+
+/* FAB */
+.fab {
+  position:fixed; bottom:calc(max(var(--safe-bot),16px) + 72px); right:18px;
+  width:52px; height:52px; border-radius:50%;
+  background:var(--amber); color:white; border:none;
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; cursor:pointer; box-shadow:0 4px 16px rgba(217,119,6,0.4);
+  z-index:50; transition:transform 0.15s;
+}
+.fab:active { transform:scale(0.92); }
+
+/* DAY TABS */
+.day-tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; margin-bottom:14px; }
+.day-tabs::-webkit-scrollbar { display:none; }
+.day-tab { flex-shrink:0; padding:8px 14px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; background:var(--white); color:var(--text2); border:1px solid var(--border); transition:all 0.18s; }
+.day-tab.active { background:var(--amber-d); color:white; border-color:var(--amber-d); }
+
+/* BACK BAR */
+.back-bar { background:var(--amber-d); display:flex; align-items:center; padding:0 16px; height:54px; gap:10px; flex-shrink:0; }
+.back-btn { width:34px; height:34px; border-radius:10px; background:rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.back-btn svg { width:20px; height:20px; color:white; }
+.back-title { font-family:'Sora',sans-serif; font-size:15px; font-weight:700; color:white; }
+.back-sub { font-size:11px; color:rgba(255,255,255,0.55); margin-top:1px; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(10,22,40,0.55); z-index:200; display:none; align-items:flex-end; backdrop-filter:blur(2px); }
+.modal-overlay.open { display:flex; }
+.modal { background:white; border-radius:20px 20px 0 0; padding:20px 16px; padding-bottom:calc(max(var(--safe-bot),16px)+20px); width:100%; }
+.modal-title { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; color:var(--navy); margin-bottom:16px; }
+.modal-field { margin-bottom:12px; }
+.modal-label { font-size:12px; font-weight:600; color:var(--text2); margin-bottom:5px; display:block; }
+.modal-input {
+  width:100%; padding:11px 13px;
+  background:var(--bg); border:1.5px solid var(--border);
+  border-radius:10px; font-size:13px; font-family:'DM Sans',sans-serif;
+  color:var(--text); outline:none;
+}
+.modal-input:focus { border-color:var(--amber); }
+.modal-textarea { min-height:80px; resize:none; }
+.modal-actions { display:flex; gap:8px; margin-top:16px; }
+.modal-cancel { flex:1; padding:12px; border:1.5px solid var(--border); border-radius:12px; font-size:14px; font-weight:700; font-family:'DM Sans',sans-serif; background:white; color:var(--text2); cursor:pointer; }
+.modal-submit { flex:2; padding:12px; background:var(--amber); border:none; border-radius:12px; font-size:14px; font-weight:700; font-family:'DM Sans',sans-serif; color:white; cursor:pointer; }
+.modal-submit:active { opacity:0.85; }
+
+/* CANCEL CLASS MODAL */
+.cancel-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+.cancel-row:last-child { border-bottom:none; }
+.cancel-icon { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.cancel-label { font-size:14px; font-weight:600; color:var(--text); }
+.cancel-sub { font-size:11px; color:var(--text3); margin-top:2px; }
+
+/* SUCCESS TOAST */
+#toast {
+  position:fixed; bottom:calc(max(var(--safe-bot),16px)+80px); left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--navy); color:white; padding:10px 20px; border-radius:20px;
+  font-size:13px; font-weight:600; z-index:500;
+  opacity:0; transition:all 0.3s; pointer-events:none; white-space:nowrap;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* SPLASH */
+#splash { position:fixed; inset:0; background:var(--amber-d); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:999; transition:opacity 0.5s, visibility 0.5s; }
+#splash.hidden { opacity:0; visibility:hidden; }
+.splash-logo { width:72px; height:72px; background:var(--amber2); border-radius:22px; display:flex; align-items:center; justify-content:center; font-family:'Sora',system-ui,sans-serif; font-size:28px; font-weight:800; color:white; margin-bottom:16px; animation:pop 0.5s cubic-bezier(0.34,1.6,0.64,1) 0.2s both; }
+@keyframes pop { from{opacity:0;transform:scale(0.5)} to{opacity:1;transform:scale(1)} }
+.splash-name { font-family:'Sora',system-ui,sans-serif; font-size:22px; font-weight:800; color:white; animation:pop 0.5s cubic-bezier(0.34,1.6,0.64,1) 0.35s both; }
+.splash-tag  { font-size:13px; color:rgba(255,255,255,0.5); margin-top:6px; animation:pop 0.5s cubic-bezier(0.34,1.6,0.64,1) 0.45s both; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-logo">🎓</div>
+  <div class="splash-name">Leader Portal</div>
+  <div class="splash-tag">CampusHub · CSC 300 · Class Rep</div>
+</div>
+
+<div id="toast"></div>
+
+<!-- NEW POST MODAL -->
+<div class="modal-overlay" id="modal-post" onclick="if(event.target===this)closeModal('modal-post')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-post-title">New Announcement</div>
+    <div class="modal-field"><label class="modal-label">Title</label><input class="modal-input" id="post-title-input" placeholder="e.g. Class cancelled tomorrow"></div>
+    <div class="modal-field"><label class="modal-label">Message</label><textarea class="modal-input modal-textarea" id="post-body-input" placeholder="Write your announcement..."></textarea></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal('modal-post')">Cancel</button>
+      <button class="modal-submit" onclick="submitPost()">Post Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ASSIGNMENT MODAL -->
+<div class="modal-overlay" id="modal-assign" onclick="if(event.target===this)closeModal('modal-assign')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">New Assignment</div>
+    <div class="modal-field"><label class="modal-label">Title</label><input class="modal-input" id="assign-title-input" placeholder="e.g. Lab Report 3"></div>
+    <div class="modal-field"><label class="modal-label">Course</label><input class="modal-input" id="assign-course-input" placeholder="e.g. CSC 301" value="CSC 301"></div>
+    <div class="modal-field"><label class="modal-label">Due Date</label><input class="modal-input" id="assign-due-input" type="date"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal('modal-assign')">Cancel</button>
+      <button class="modal-submit" onclick="submitAssign()">Post Assignment</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL CLASS MODAL -->
+<div class="modal-overlay" id="modal-cancel" onclick="if(event.target===this)closeModal('modal-cancel')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Cancel Class</div>
+    <div class="cancel-row" onclick="doCancelClass('today')">
+      <div class="cancel-icon" style="background:#fee2e2;">📅</div>
+      <div><div class="cancel-label">Cancel Today Only</div><div class="cancel-sub">Students will be notified immediately</div></div>
+    </div>
+    <div class="cancel-row" onclick="doCancelClass('permanent')">
+      <div class="cancel-icon" style="background:#fef3c7;">🗑</div>
+      <div><div class="cancel-label">Cancel Permanently</div><div class="cancel-sub">Remove this class from timetable</div></div>
+    </div>
+    <div style="height:8px;"></div>
+    <button class="modal-cancel" onclick="closeModal('modal-cancel')">Never mind</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="screen active" id="screen-home">
+    <div class="top-bar">
+      <div style="flex:1;">
+        <div class="tb-title">Dashboard</div>
+        <div class="tb-sub">CSC 300 · Class Rep</div>
+      </div>
+      <div class="tb-icon-btn" onclick="goTo('notif')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="content">
+
+        <div class="publish-banner">
+          <div class="pb-title">🚀 Ready to go live?</div>
+          <div class="pb-sub">Your timetable is set. Publish to make CSC 300 visible to students.</div>
+          <button class="pb-btn" onclick="showToast('✅ CSC 300 is now live! Students can follow you.')">Publish & Make Public →</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-num" id="followers-count">247</div><div class="stat-lbl">Followers</div></div>
+          <div class="stat-card"><div class="stat-num">5</div><div class="stat-lbl">Classes/week</div></div>
+          <div class="stat-card"><div class="stat-num" id="posts-count">3</div><div class="stat-lbl">Announcements</div></div>
+          <div class="stat-card"><div class="stat-num" id="assign-count">2</div><div class="stat-lbl">Active Tasks</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📅 Today's Classes</div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">10:00</div><div class="ct-a">AM</div></div>
+            <div class="class-bar" style="background:var(--red)"></div>
+            <div class="class-info"><div class="class-name">CSC 301 · Data Structures</div><div class="class-meta">Room 201 · Dr. Okafor</div></div>
+            <span class="badge b-cancelled">Cancelled</span>
+          </div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">12:00</div><div class="ct-a">PM</div></div>
+            <div class="class-bar" style="background:var(--green)"></div>
+            <div class="class-info"><div class="class-name">CSC 303 · Networks</div><div class="class-meta">LT4 · Prof. Adeyemi</div></div>
+            <span class="badge b-active">Active</span>
+          </div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">2:00</div><div class="ct-a">PM</div></div>
+            <div class="class-bar" style="background:var(--amber)"></div>
+            <div class="class-info"><div class="class-name">CSC 305 · Software Eng.</div><div class="class-meta">Room 105 · Dr. Eze</div></div>
+            <span class="badge b-active">Active</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📢 Recent Posts <span class="card-action" onclick="goTo('posts')">See all →</span></div>
+          <div class="post-item">
+            <div class="post-header"><div class="post-title">CSC 301 cancelled tomorrow</div><span class="badge b-live">Live</span></div>
+            <div class="post-body">Dr. Okafor is unavailable. CSC 301 at 10AM is cancelled. No makeup scheduled yet.</div>
+            <div class="post-footer"><div class="post-reach">247 reached · 2 hrs ago</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="bn-item active" onclick="goTo('home')"><svg class="bn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="bn-lbl">Home</span></div>
+      <div class="bn-item" onclick="goTo('timetable')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="bn-lbl">Timetable</span></div>
+      <div class="bn-item" onclick="goTo('posts')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bn-lbl">Posts</span></div>
+      <div class="bn-item" onclick="goTo('tasks')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="bn-lbl">Tasks</span></div>
+      <div class="bn-item" onclick="goTo('more')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="bn-lbl">More</span></div>
+    </div>
+  </div>
+
+  <!-- ══ TIMETABLE ══ -->
+  <div class="screen" id="screen-timetable">
+    <div class="top-bar">
+      <div style="flex:1;"><div class="tb-title">Timetable</div><div class="tb-sub">Manage your class schedule</div></div>
+      <div class="tb-icon-btn" onclick="openModal('modal-post'); document.getElementById('modal-post-title').textContent='Add Class'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="content">
+        <div class="day-tabs">
+          <div class="day-tab">Mon</div>
+          <div class="day-tab active">Tue</div>
+          <div class="day-tab">Wed</div>
+          <div class="day-tab">Thu</div>
+          <div class="day-tab">Fri</div>
+        </div>
+        <div class="card">
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">10:00</div><div class="ct-a">AM</div></div>
+            <div class="class-bar" style="background:var(--red)"></div>
+            <div class="class-info"><div class="class-name">CSC 301 · Data Structures</div><div class="class-meta">Room 201 · Dr. Okafor</div></div>
+            <span class="badge b-cancelled" style="cursor:pointer;" onclick="openModal('modal-cancel')">Cancelled</span>
+          </div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">12:00</div><div class="ct-a">PM</div></div>
+            <div class="class-bar" style="background:var(--green)"></div>
+            <div class="class-info"><div class="class-name">CSC 303 · Networks</div><div class="class-meta">LT4 · Prof. Adeyemi</div></div>
+            <span class="badge b-active" style="cursor:pointer;" onclick="openModal('modal-cancel')">Active ▾</span>
+          </div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">2:00</div><div class="ct-a">PM</div></div>
+            <div class="class-bar" style="background:var(--amber)"></div>
+            <div class="class-info"><div class="class-name">CSC 305 · Software Eng.</div><div class="class-meta">Room 105 · Dr. Eze</div></div>
+            <span class="badge b-active" style="cursor:pointer;" onclick="openModal('modal-cancel')">Active ▾</span>
+          </div>
+          <div class="class-item">
+            <div class="class-time"><div class="ct-t">4:00</div><div class="ct-a">PM</div></div>
+            <div class="class-bar" style="background:var(--border)"></div>
+            <div class="class-info"><div class="class-name">CSC 307 · Database Sys.</div><div class="class-meta">LT2 · Dr. Nwosu</div></div>
+            <span class="badge b-active" style="cursor:pointer;" onclick="openModal('modal-cancel')">Active ▾</span>
+          </div>
+        </div>
+        <button style="width:100%;padding:13px;background:white;border:2px dashed var(--border);border-radius:12px;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;font-family:'DM Sans',sans-serif;" onclick="showToast('Add class feature coming soon')">+ Add New Class</button>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="bn-item" onclick="goTo('home')"><svg class="bn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="bn-lbl">Home</span></div>
+      <div class="bn-item active" onclick="goTo('timetable')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="bn-lbl">Timetable</span></div>
+      <div class="bn-item" onclick="goTo('posts')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bn-lbl">Posts</span></div>
+      <div class="bn-item" onclick="goTo('tasks')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="bn-lbl">Tasks</span></div>
+      <div class="bn-item" onclick="goTo('more')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="bn-lbl">More</span></div>
+    </div>
+  </div>
+
+  <!-- ══ POSTS ══ -->
+  <div class="screen" id="screen-posts">
+    <div class="top-bar">
+      <div style="flex:1;"><div class="tb-title">Posts</div><div class="tb-sub">Announcements & Events</div></div>
+      <div class="tb-icon-btn" onclick="openModal('modal-post'); document.getElementById('modal-post-title').textContent='New Announcement'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="content">
+        <div class="card" id="posts-list">
+          <div class="post-item">
+            <div class="post-header"><div class="post-title">CSC 301 cancelled tomorrow</div><span class="badge b-live">Live</span></div>
+            <div class="post-body">Dr. Okafor is unavailable. CSC 301 at 10AM is cancelled. No makeup scheduled yet.</div>
+            <div class="post-footer"><div class="post-reach">247 reached · 2 hrs ago</div><div class="post-actions"><button class="post-btn">Edit</button><button class="post-btn danger">Delete</button></div></div>
+          </div>
+          <div class="post-item">
+            <div class="post-header"><div class="post-title">Test 2 — March 20</div><span class="badge b-live">Live</span></div>
+            <div class="post-body">Test 2 covers CSC 301–305. Holds March 20, 10AM–12PM in the main exam hall. Bring your matric card.</div>
+            <div class="post-footer"><div class="post-reach">247 reached · 2 days ago</div><div class="post-actions"><button class="post-btn">Edit</button><button class="post-btn danger">Delete</button></div></div>
+          </div>
+          <div class="post-item">
+            <div class="post-header"><div class="post-title">Welcome to CSC 300!</div><span class="badge b-live">Live</span></div>
+            <div class="post-body">Your timetable is now live on CampusHub. Follow CSC 300 for real-time updates.</div>
+            <div class="post-footer"><div class="post-reach">247 reached · Mar 8</div><div class="post-actions"><button class="post-btn">Edit</button><button class="post-btn danger">Delete</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="fab" onclick="openModal('modal-post'); document.getElementById('modal-post-title').textContent='New Announcement'">+</button>
+    <div class="bnav">
+      <div class="bn-item" onclick="goTo('home')"><svg class="bn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="bn-lbl">Home</span></div>
+      <div class="bn-item" onclick="goTo('timetable')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="bn-lbl">Timetable</span></div>
+      <div class="bn-item active" onclick="goTo('posts')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bn-lbl">Posts</span></div>
+      <div class="bn-item" onclick="goTo('tasks')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="bn-lbl">Tasks</span></div>
+      <div class="bn-item" onclick="goTo('more')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="bn-lbl">More</span></div>
+    </div>
+  </div>
+
+  <!-- ══ TASKS / ASSIGNMENTS ══ -->
+  <div class="screen" id="screen-tasks">
+    <div class="top-bar">
+      <div style="flex:1;"><div class="tb-title">Assignments</div><div class="tb-sub">CSC 300</div></div>
+      <div class="tb-icon-btn" onclick="openModal('modal-assign')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="content">
+        <div class="section-hdr">Active</div>
+        <div class="card" id="tasks-list">
+          <div class="assign-item">
+            <div class="assign-left">
+              <div class="assign-title">Lab Report 2</div>
+              <div class="assign-meta">CSC 301 · Google Classroom</div>
+              <div class="assign-due due-today">Due today · 11:59 PM</div>
+            </div>
+            <span class="badge b-due-today">Today</span>
+          </div>
+          <div class="assign-item">
+            <div class="assign-left">
+              <div class="assign-title">Assignment 3 — Algorithms</div>
+              <div class="assign-meta">CSC 301 · Submit via email</div>
+              <div class="assign-due due-soon">Due Mar 16 · 11:59 PM</div>
+            </div>
+            <span class="badge b-due-soon">3 days</span>
+          </div>
+        </div>
+        <div class="section-hdr">Past</div>
+        <div class="card">
+          <div class="assign-item">
+            <div class="assign-left">
+              <div class="assign-title">Lab Report 1</div>
+              <div class="assign-meta">CSC 301 · Google Classroom</div>
+              <div class="assign-due" style="color:var(--text3);">Ended Mar 1</div>
+            </div>
+            <span class="badge b-ended">Ended</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="fab" onclick="openModal('modal-assign')">+</button>
+    <div class="bnav">
+      <div class="bn-item" onclick="goTo('home')"><svg class="bn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="bn-lbl">Home</span></div>
+      <div class="bn-item" onclick="goTo('timetable')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="bn-lbl">Timetable</span></div>
+      <div class="bn-item" onclick="goTo('posts')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bn-lbl">Posts</span></div>
+      <div class="bn-item active" onclick="goTo('tasks')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="bn-lbl">Tasks</span></div>
+      <div class="bn-item" onclick="goTo('more')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="bn-lbl">More</span></div>
+    </div>
+  </div>
+
+  <!-- ══ MORE ══ -->
+  <div class="screen" id="screen-more">
+    <div class="top-bar"><div style="flex:1;"><div class="tb-title">More</div></div></div>
+    <div class="scroll">
+      <div class="content">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="showToast('Reminders feature')">
+            <div style="width:38px;height:38px;border-radius:11px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:18px;">🔔</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--text);">Reminders</div><div style="font-size:11px;color:var(--text3);">Set recurring alerts for students</div></div>
+            <span style="color:var(--text3);">›</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="showToast('Events feature')">
+            <div style="width:38px;height:38px;border-radius:11px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:18px;">🎉</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--text);">Events</div><div style="font-size:11px;color:var(--text3);">Post upcoming events</div></div>
+            <span style="color:var(--text3);">›</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;" onclick="showToast('Settings coming soon')">
+            <div style="width:38px;height:38px;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:18px;">⚙️</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--text);">Settings</div></div>
+            <span style="color:var(--text3);">›</span>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,var(--amber-d),#451a03);border:none;">
+          <div style="font-family:'Sora',sans-serif;font-size:14px;font-weight:700;color:white;margin-bottom:4px;">CSC 300 is Live 🎉</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.65);">247 students following · 5 classes/week</div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="bn-item" onclick="goTo('home')"><svg class="bn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="bn-lbl">Home</span></div>
+      <div class="bn-item" onclick="goTo('timetable')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="bn-lbl">Timetable</span></div>
+      <div class="bn-item" onclick="goTo('posts')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="bn-lbl">Posts</span></div>
+      <div class="bn-item" onclick="goTo('tasks')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="bn-lbl">Tasks</span></div>
+      <div class="bn-item active" onclick="goTo('more')"><svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="bn-lbl">More</span></div>
+    </div>
+  </div>
+
+  <!-- ══ NOTIFICATIONS ══ -->
+  <div class="screen" id="screen-notif">
+    <div class="back-bar">
+      <div class="back-btn" onclick="goTo(prev)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div><div class="back-title">Notifications</div></div>
+    </div>
+    <div class="scroll">
+      <div class="content">
+        <div class="card" style="padding:0 16px;">
+          <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+            <div style="width:38px;height:38px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">👥</div>
+            <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;">5 new followers</div><div style="font-size:12px;color:var(--text2);">5 students followed CSC 300 today. Total: 247 followers.</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">2 hours ago</div></div>
+          </div>
+          <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+            <div style="width:38px;height:38px;border-radius:50%;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">📢</div>
+            <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;">Post delivered</div><div style="font-size:12px;color:var(--text2);">"CSC 301 cancelled tomorrow" reached all 247 followers.</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">3 hours ago</div></div>
+          </div>
+          <div style="display:flex;gap:12px;padding:12px 0;">
+            <div style="width:38px;height:38px;border-radius:50%;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">✅</div>
+            <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;">Assignment posted</div><div style="font-size:12px;color:var(--text2);">Lab Report 2 was posted. 247 students notified.</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">Yesterday</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const screens = { home:'screen-home', timetable:'screen-timetable', posts:'screen-posts', tasks:'screen-tasks', more:'screen-more', notif:'screen-notif' };
+let prev = 'home';
+
+function goTo(key) {
+  if (!key || !screens[key]) return;
+  const cur = document.querySelector('.screen.active');
+  if (cur) { prev = cur.id.replace('screen-',''); cur.classList.remove('active'); }
+  document.getElementById(screens[key])?.classList.add('active');
+  document.getElementById(screens[key])?.querySelector('.scroll')?.scrollTo(0,0);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function submitPost() {
+  const title = document.getElementById('post-title-input').value.trim();
+  const body  = document.getElementById('post-body-input').value.trim();
+  if (!title) return;
+  const list = document.getElementById('posts-list');
+  const item = document.createElement('div');
+  item.className = 'post-item';
+  item.innerHTML = `<div class="post-header"><div class="post-title">${title}</div><span class="badge b-live">Live</span></div><div class="post-body">${body || 'No description.'}</div><div class="post-footer"><div class="post-reach">0 reached · Just now</div><div class="post-actions"><button class="post-btn">Edit</button><button class="post-btn danger">Delete</button></div></div>`;
+  list.insertBefore(item, list.firstChild);
+  document.getElementById('post-title-input').value = '';
+  document.getElementById('post-body-input').value = '';
+  closeModal('modal-post');
+  const cnt = document.getElementById('posts-count');
+  cnt.textContent = parseInt(cnt.textContent) + 1;
+  showToast('✅ Post published to 247 followers');
+}
+
+function submitAssign() {
+  const title = document.getElementById('assign-title-input').value.trim();
+  const course = document.getElementById('assign-course-input').value.trim();
+  if (!title) return;
+  const list = document.getElementById('tasks-list');
+  const item = document.createElement('div');
+  item.className = 'assign-item';
+  item.innerHTML = `<div class="assign-left"><div class="assign-title">${title}</div><div class="assign-meta">${course} · Google Classroom</div><div class="assign-due due-soon">Due soon</div></div><span class="badge b-due-soon">New</span>`;
+  list.insertBefore(item, list.firstChild);
+  document.getElementById('assign-title-input').value = '';
+  closeModal('modal-assign');
+  const cnt = document.getElementById('assign-count');
+  cnt.textContent = parseInt(cnt.textContent) + 1;
+  showToast('✅ Assignment posted to 247 students');
+}
+
+function doCancelClass(type) {
+  closeModal('modal-cancel');
+  const msg = type === 'today' ? '⚠️ Class cancelled. 247 students notified.' : '🗑 Class permanently removed.';
+  showToast(msg);
+}
+
+document.querySelectorAll('.day-tab').forEach(t => t.addEventListener('click', function() {
+  document.querySelectorAll('.day-tab').forEach(x => x.classList.remove('active'));
+  this.classList.add('active');
+}));
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => document.getElementById('splash').classList.add('hidden'), 800);
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>
